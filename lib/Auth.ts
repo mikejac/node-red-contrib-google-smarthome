@@ -23,6 +23,11 @@ import type { JWTInput } from 'google-auth-library';
 import { nanoid } from 'nanoid'
 import { GoogleSmartHome } from './SmartHome';
 
+type AuthCodeInfo = {
+    user: string;
+    expiresAt: Date;
+};
+
 type AuthAccessTokenInfo = {
     user: string;
     expiresAt: number;
@@ -48,6 +53,7 @@ export default class Auth {
     private _clientSecret: string;
     private _username: string;
     private _password: string;
+    private _authCode: Map<string, AuthCodeInfo>;
     private _authFilename: string | null;
     private _jwtkey: JWTInput | null;
 
@@ -203,10 +209,9 @@ export default class Auth {
     removeExpiredAuthCode(): void {
         const now = Date.now();
         const toDel = [];
-        for (const authCode of this._authCode.keys()) {
-            const authCodeInfo = this._authCode.get(authCode);
+        for (const [authCode, authCodeInfo] of this._authCode) {
             const expirationDate = new Date(authCodeInfo.expiresAt);
-            if (expirationDate < now) {
+            if (expirationDate.getTime() < now) {
                 toDel.push(authCode);
             }
         }
@@ -289,7 +294,7 @@ export default class Auth {
 
         const expirationDate = new Date(authCodeInfo.expiresAt);
         const user = authCodeInfo.user;
-        if (expirationDate < Date.now()) {
+        if (expirationDate.getTime() < Date.now()) {
             throw 'expired authCode; user = ' + user + 'expired at ' + expirationDate.toLocaleString() + ' authCode = ' + authCode;
         }
 
