@@ -57,7 +57,7 @@ export class MgmtNode {
 
         this.config.set_state_type = config.set_state_type || 'filtered_by_id';
 
-        this.clientConn.register(this, 'mgmt', config.name);
+        this.clientConn.register(this, 'mgmt');
 
         this.status({ fill: "green", shape: "dot", text: "Ready" });
 
