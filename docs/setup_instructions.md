@@ -205,33 +205,34 @@ Finally, we will link the Google Home App to the Node-RED service.
 1. Open the Google Home App on a device that is logged in to the same Google account that you used to create the project
    in the Actions Console.
 
+2. Tap the **+** sign at the top right of the Home tab.\
+   <kbd><img src="images/setup_instructions/phone_plus.png" alt="Plus button next to the profile icon" width="320"></kbd>
 
-2. Click the '+' sign to add a device.\
-   <kbd>![](images/setup_instructions/phone_plus.png)</kbd>
-   
+3. Tap *Link app or service*.\
+   <kbd><img src="images/setup_instructions/phone_link_app_or_service.png" alt="Menu with the Link app or service option" width="320"></kbd>
 
-3. Click *Set up device*.\
-   <kbd>![](images/setup_instructions/phone_setupdevice.png)</kbd>
+4. Tap *Works with Google*.\
+   <kbd><img src="images/setup_instructions/phone_works_with_google.png" alt="Works with Google option" width="320"></kbd>
 
+5. Search for `[test]` and select your service from the results.\
+   <kbd><img src="images/setup_instructions/phone_search_service.png" alt="Search results showing the new service" width="320"></kbd>
 
-4. Click *Have something already set up*.\
-   <kbd>![](images/setup_instructions/phone_existingdevice.png)</kbd>
+6. If your account is already linked, tap *Reconnect account* when prompted.
 
+7. When Google asks you to link your account, tap *Continue*.\
+   <kbd><img src="images/setup_instructions/phone_link_account.png" alt="Google account linking screen with the Continue button" width="320"></kbd>
 
-5. Select your service from the list of all providers. Your service will be prefixed with `[test]`.
-   <kbd>![](images/setup_instructions/phone_project.png)</kbd>
+8. Review the permissions and tap *Agree and continue*.\
+   <kbd><img src="images/setup_instructions/phone_account_permissions.png" alt="Account permissions with the Agree and continue button" width="320"></kbd>
 
-6. If your account was already linked, you will be asked if you want to reconnect or unlink your account.
-   Select "Reconnect account".
-
-7. Log in to your service. The username and password are the ones you specified in the configuration node.\
+9. Log in to your service. The username and password are the ones you specified in the configuration node.\
    <kbd>![](images/setup_instructions/phone_login.png)</kbd>
 
 
-8. Say "Hey Google, sync my devices". Google should respond that your project has been successfully synced.
+10. Say "Hey Google, sync my devices". Google should respond that your project has been successfully synced.
 
 
-9. Congratulations! Your project has been successfully set up. You are now ready to add devices.
+11. Congratulations! Your project has been successfully set up. You are now ready to add devices.
 
 
 ## Adding your first device
