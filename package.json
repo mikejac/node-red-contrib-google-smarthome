@@ -63,7 +63,7 @@
     "@types/stoppable": "^1.1.3",
     "eslint": "^10.15.0",
     "eslint-plugin-jsdoc": "^65.6.3",
-    "glob": "^14.0.6",
+    "glob": "^15.0.3",
     "globals": "^17.15.0",
     "mocha": "^12.0.3",
     "node-red": "^5.0.10",
