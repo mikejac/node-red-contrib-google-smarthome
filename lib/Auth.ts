@@ -19,7 +19,7 @@
 import path from 'path';
 import fs from 'fs';
 import util from 'util';
-import type { JWTInput } from 'google-auth-library';
+import { JWT, type JWTInput } from 'google-auth-library';
 import { nanoid } from 'nanoid'
 import { GoogleSmartHome } from './SmartHome';
 
@@ -56,6 +56,7 @@ export default class Auth {
     private _authCode: Map<string, AuthCodeInfo>;
     private _authFilename: string | null;
     private _jwtkey: JWTInput | null;
+    private _homeGraphAuth: JWT | null = null;
 
 
     /**
@@ -127,8 +128,24 @@ export default class Auth {
         if (!jwtkeyFile.startsWith(path.sep)) {
             jwtkeyFile = path.join(dir, jwtkeyFile);
         }
-        const jk       = fs.readFileSync(jwtkeyFile);
-        this._jwtkey = JSON.parse(jk.toString()) as JWTInput;
+
+        this._homeGraphAuth = null;
+        this._jwtkey = JSON.parse(fs.readFileSync(jwtkeyFile, 'utf8')) as JWTInput;
+
+        if (this._jwtkey?.client_email && this._jwtkey.private_key) {
+            const auth = new JWT({ scopes: ['https://www.googleapis.com/auth/homegraph'] });
+            auth.fromJSON(this._jwtkey);
+            this._homeGraphAuth = auth;
+        }
+    }
+
+    /**
+     * Returns the Home Graph client credentials for the currently loaded key.
+     *
+     * @returns The JWT client, or null if the key is not loaded.
+     */
+    getHomeGraphAuth(): JWT | null {
+        return this._homeGraphAuth;
     }
 
     /**
@@ -423,24 +440,6 @@ export default class Auth {
     removeAllTokensForUser(user: string): void {
         this._removeAllTokensForUser(user);
         this._persistAuthStorage();
-    }
-
-    /**
-     * Retrieves the client email from the JWT file.
-     *
-     * @returns JWT client email
-     */
-    getJwtClientEmail(): string {
-        return this._jwtkey!.client_email!;
-    }
-
-    /**
-     * Retrieves the private key from the JWT file.
-     *
-     * @returns JWT private key
-     */
-    getJwtPrivateKey(): string {
-        return this._jwtkey!.private_key!;
     }
 
     /**

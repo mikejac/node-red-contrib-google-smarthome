@@ -20,7 +20,7 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { nanoid } from 'nanoid';
-import { auth as googleAuth, homegraph as googleHomegraph } from '@googleapis/homegraph';
+import { homegraph as googleHomegraph } from '@googleapis/homegraph';
 import { GaxiosError } from 'googleapis-common';
 import ipRangeCheck from 'ip-range-check';
 import { Request, Response } from 'express';
@@ -52,6 +52,7 @@ const isLocalIP = function (ip) {
  */
 export default class HttpActions {
     private _smarthome: GoogleSmartHome;
+    private readonly _homegraph = googleHomegraph('v1');
 
 
     /**
@@ -638,7 +639,8 @@ export default class HttpActions {
             return;
         }
 
-        if (!this._smarthome.auth._jwtkey || !this._smarthome.auth._jwtkey.private_key) {
+        const auth = this._smarthome.auth.getHomeGraphAuth();
+        if (!auth) {
             this._smarthome.error('HttpActions:reportState(): skipped reporting states, JWT key is not loaded');
             return;
         }
@@ -671,18 +673,8 @@ export default class HttpActions {
             }
         }
 
-        const auth = new googleAuth.GoogleAuth({
-            keyFile: this._smarthome._jwtKeyFile.startsWith(path.sep) ? this._smarthome._jwtKeyFile : path.join(this._smarthome._userDir, this._smarthome._jwtKeyFile),
-            scopes: ['https://www.googleapis.com/auth/homegraph']
-        });
-
-        const homegraph = googleHomegraph({
-            version: 'v1',
-            auth: auth,
-        });
-
         const sendReportState = (retryCount: number): void => {
-            homegraph.devices.reportStateAndNotification({ 'requestBody': postData })
+            this._homegraph.devices.reportStateAndNotification({ auth, requestBody: postData })
                 .then(() => {
                     this._smarthome.debug('HttpActions:reportState(): successfully reported state to Google: ' + JSON.stringify(postData));
                 })
@@ -727,7 +719,8 @@ export default class HttpActions {
             return;
         }
 
-        if (!this._smarthome.auth._jwtkey || !this._smarthome.auth._jwtkey.private_key) {
+        const auth = this._smarthome.auth.getHomeGraphAuth();
+        if (!auth) {
             this._smarthome.error('HttpActions:requestSync(): skipped requested sync, JWT is not loaded');
             return;
         }
@@ -739,17 +732,7 @@ export default class HttpActions {
 
         this._smarthome.debug('HttpActions:requestSync(): postData = ' + JSON.stringify(postData));
 
-        const auth = new googleAuth.GoogleAuth({
-            keyFile: this._smarthome._jwtKeyFile.startsWith(path.sep) ? this._smarthome._jwtKeyFile : path.join(this._smarthome._userDir, this._smarthome._jwtKeyFile),
-            scopes: ['https://www.googleapis.com/auth/homegraph']
-        });
-
-        const homegraph = googleHomegraph({
-            version: 'v1',
-            auth: auth,
-        });
-
-        homegraph.devices.requestSync({ 'requestBody': postData })
+        this._homegraph.devices.requestSync({ auth, requestBody: postData })
             .then(() => {
                 this._smarthome.debug('HttpActions:requestSync(): success');
             })
