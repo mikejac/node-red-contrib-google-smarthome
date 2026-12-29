@@ -17,10 +17,16 @@
  */
 
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import assert from 'assert/strict';
+import { mock } from 'node:test';
+import { JWT } from 'google-auth-library';
 import helper from 'node-red-node-test-helper';
 
+import Auth from '../lib/Auth';
+import HttpActions from '../lib/HttpActions';
+import type { GoogleSmartHome } from '../lib/SmartHome';
 import DeviceNode from '../devices/device';
 import GoogleSmartHomeNode from '../google-smarthome';
 import MgmtNode from '../google-mgmt';
@@ -63,5 +69,77 @@ describe('HTTP servers', function () {
             assert.equal(res.status, 200);
             assert.match(body, /SUCCESS - Local fulfillment HTTP server is reachable/);
         });
+    });
+});
+
+describe('Home Graph', function () {
+    it('requests to Home Graph are being made without warnings', async function () {
+        // Temporary folder to store the JWT key
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'homegraph-'));
+        const file = path.join(dir, 'key.json');
+        
+        // Create simplified GoogleSmartHome object so we don't have to start the full Node-RED server
+        const smarthome = {
+            _jwtKeyFile: file,
+            IsHttpServerRunning: () => true,
+            debug: () => undefined,
+            error: assert.fail,
+        } as unknown as GoogleSmartHome;
+
+        // Mock console to capture warning messages
+        const warnings: string[] = [];
+        const warn = mock.method(console, 'warn', (message: string) => warnings.push(message));
+
+        // Helper function to wait for HTTP requests being made (done by the mocked request() method in the JWT class)
+        let onRequest: () => void;
+        function waitForRequest(action: () => void): Promise<void> {
+            return new Promise((resolve, reject) => {
+                onRequest = resolve;
+                smarthome.error = reject;
+                action();
+            });
+        }
+
+        // Mock request() method of the JWT class to not actually make HTTP requests, but store the URLs being called
+        const requests = new Map<string, JWT>();
+        const request = mock.method(JWT.prototype, 'request', function (this: JWT, { url }: { url: URL }) {
+            requests.set(new URL(url).pathname, this);
+            onRequest();
+            return Promise.resolve({});
+        });
+
+        try {
+            // Instantiate our classes
+            smarthome.auth = new Auth(smarthome);
+            smarthome.auth.isAccountLinked = () => true;
+            const actions = new HttpActions(smarthome);
+
+            // Create temporary JWT key file
+            fs.writeFileSync(file, JSON.stringify({
+                type: 'service_account',
+                client_email: 'test@example.org',
+                private_key: 'test-key',
+            }));
+
+            // Try to load JWT key
+            smarthome.auth.loadJwtKeyFile('key.json', dir);
+
+            // Call reportState and requestSync (and wait for their HTTP requests)
+            await waitForRequest(() => actions.reportState('lamp', { on: true }));
+            await waitForRequest(() => actions.requestSync());
+            
+            // --- Verify reults ---
+            
+            // Check if there are no warnings
+            assert.strictEqual(warnings.length, 0, 'There must be no console warnings');
+            
+            // Check if both requests were made
+            assert.ok(requests.get('/v1/devices:reportStateAndNotification'));
+            assert.ok(requests.get('/v1/devices:requestSync'));
+        } finally {
+            request.mock.restore();
+            warn.mock.restore();
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
     });
 });
